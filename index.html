@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMAZON Store Name Generator</title>
+<style>
+  :root {
+    --gold: #f5c542;
+    --dark: #1a1228;
+    --panel: #2a1f3d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start; /* anchor to top so the spinner never shifts up/down */
+    gap: 30px;
+    padding: 40px 20px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 30%, #3a2a55, var(--dark));
+    color: #fff;
+    user-select: none;
+  }
+
+  /* two columns: spinner on the left, history table on the right */
+  .layout {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;   /* table grows downward without moving the spinner */
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 2px 8px rgba(0,0,0,.6);
+  }
+
+  .machine {
+    background: linear-gradient(160deg, #43306b, #2a1f3d);
+    padding: 28px;
+    border-radius: 24px;
+    border: 4px solid var(--gold);
+    box-shadow: 0 12px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(0,0,0,.4);
+  }
+
+  .reels {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: min(832px, 94vw);  /* fixed width -> spinner never changes size */
+    height: 96px;             /* fixed height -> spinner never moves vertically */
+    overflow: hidden;         /* never any scrollbars on the spinner */
+    background: #0d0916;
+    padding: 14px;
+    border-radius: 14px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,.8);
+  }
+  /* 15 reels share the width equally and shrink to fit -> no scrolling */
+  .reel { flex: 1 1 0; min-width: 0; max-width: 60px; }
+
+  .reel {
+    height: 66px;
+    overflow: hidden;
+    background: linear-gradient(#fff, #ddd);
+    border-radius: 10px;
+    position: relative;
+    box-shadow: inset 0 6px 12px rgba(0,0,0,.25), inset 0 -6px 12px rgba(0,0,0,.25);
+  }
+  /* fade top/bottom for the "window" look */
+  .reel::before, .reel::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    height: 18px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .reel::before { top: 0; background: linear-gradient(rgba(0,0,0,.35), transparent); }
+  .reel::after { bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.35)); }
+
+  .strip {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s linear;
+  }
+  .cell {
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.1rem, 3.5vw, 2.1rem);
+    font-weight: 700;
+    color: #2a1f3d;
+    text-transform: uppercase;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  #word {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--gold);
+    min-height: 2.4rem;
+    max-width: min(720px, 78vw);  /* match the machine; don't widen the column */
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-shadow: 0 2px 10px rgba(0,0,0,.6);
+  }
+
+  button {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 14px 50px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    color: #1a1228;
+    background: linear-gradient(#ffd966, var(--gold));
+    box-shadow: 0 5px 0 #b8902a, 0 8px 16px rgba(0,0,0,.4);
+    transition: transform .08s, box-shadow .08s;
+    text-transform: uppercase;
+  }
+  button:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #b8902a, 0 4px 8px rgba(0,0,0,.4);
+  }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+
+  .buttons {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Visually hidden, still read aloud. */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  /* ----- history table ----- */
+  .history {
+    width: min(380px, 90vw);
+  }
+  .history h2 {
+    color: var(--gold);
+    font-size: 1.2rem;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .table-wrap {
+    max-height: 70vh;
+    overflow-y: auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+  }
+  thead th { position: sticky; top: 0; } /* keep headers visible while scrolling */
+  th, td {
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  th {
+    background: rgba(0,0,0,.3);
+    color: var(--gold);
+    text-transform: uppercase;
+    font-size: .8rem;
+    letter-spacing: 1px;
+  }
+  td:first-child {
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  .empty td {
+    text-align: center;
+    color: #9a8fb0;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+  <h1>🛒 AMAZON Store Name Generator 🛒</h1>
+
+  <div class="layout">
+    <div class="spinner">
+      <div class="machine">
+        <div class="reels" id="reels" aria-hidden="true"></div>
+      </div>
+
+      <div class="controls">
+        <!-- The generated name replaces itself in place with no page change, so
+             it is announced rather than merely drawn. -->
+        <div id="word" role="status" aria-live="polite" aria-atomic="true" aria-label="Generated name">&nbsp;</div>
+        <div class="buttons" role="group" aria-label="Name length">
+          <button data-min="3"  data-max="5"  aria-label="Generate a short name, 3 to 5 letters">Short</button>
+          <button data-min="6"  data-max="9"  aria-label="Generate a medium name, 6 to 9 letters">Medium</button>
+          <button data-min="10" data-max="15" aria-label="Generate a long name, 10 to 15 letters">Long</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="history">
+      <h2>🏷 Generated Brand Names</h2>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Every name generated this session, newest first</caption>
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Type</th><th>Letters</th></tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr class="empty"><td colspan="4">No names yet — pull the lever!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // -------------------------------------------------------------------------
+  //  Amazon "pseudo-brand" name generator
+  //  Inspired by names like BSTOEM, ZGGCD, FRETREE, Nertpow, MAJCF, RIVMOUNT:
+  //  mostly-pronounceable syllables, occasional consonant clusters, ALL CAPS,
+  //  and (for long names) an optional hyphen joining two halves.
+  // -------------------------------------------------------------------------
+
+  // Onsets: single consonants + brand-flavored clusters (note PV, MZ, ZG, VB...)
+  const ONSETS = [
+    "B","C","D","F","G","H","J","K","L","M","N","P","R","S","T","V","W","Z",
+    "BR","CR","DR","FR","GR","PR","TR","ST","SP","SC","SH","SL","SN","SM","SW",
+    "BL","CL","FL","GL","PL","TH","CH","PH","KL","VB","MZ","ZG","PV","KN"
+  ];
+  // Vowel cores, with some doubled/diphthong vowels for that MZOO / FRETREE feel
+  const VOWELS = ["A","E","I","O","U","OO","EE","OU","EI","AI","OA","IE"];
+  // Codas: how a syllable can end (often empty)
+  const CODAS = [
+    "","","","M","N","R","T","D","L","S","X","P","RT","ND","MP","ST","LF",
+    "NT","RM","CK","SH","W"
+  ];
+
+  const ALPHABET = "ABCDEFGHIJKLMNOPRSTUVWZ"; // decoy letters shown on the reels
+
+  const reelsEl     = document.getElementById("reels");
+  const wordEl      = document.getElementById("word");
+  const historyBody = document.getElementById("historyBody");
+  const buttons     = document.querySelectorAll(".buttons button");
+
+  const CELL_H = 66;   // must match .cell height in CSS
+  const REPEAT = 8;    // how many times the letter set repeats (for a long spin)
+
+  function randInt(n) { return Math.floor(Math.random() * n); }
+  function pick(arr)  { return arr[randInt(arr.length)]; }
+
+  // one syllable: onset + (usually) a vowel + (sometimes) a coda
+  function syllable() {
+    let s = pick(ONSETS);
+    if (Math.random() < 0.82) s += pick(VOWELS);  // ~18% chance of a consonant run
+    if (Math.random() < 0.45) s += pick(CODAS);
+    return s;
+  }
+
+  // Generate an Amazon-style brand name between min and max letters long.
+  function generateName(min, max, allowHyphen) {
+    const wantHyphen = allowHyphen && Math.random() < 0.45;
+    const cap = wantHyphen ? max - 1 : max; // leave room for the hyphen char
+
+    let word = "";
+    let guard = 0;
+    while (word.length < min && guard++ < 60) word += syllable();
+    if (word.length > cap) word = word.slice(0, cap);
+    word = word.toUpperCase();
+
+    if (wantHyphen && word.length >= 5) {
+      const at = 2 + randInt(word.length - 3); // an interior split point
+      word = word.slice(0, at) + "-" + word.slice(at);
+    }
+    return word;
+  }
+
+  // Build the letter set for a single reel: the real letter + 2 random decoys.
+  function makeReelLetters(ch) {
+    const set = [ch];
+    while (set.length < 3) {
+      const d = ALPHABET[randInt(ALPHABET.length)];
+      if (!set.includes(d)) set.push(d);
+    }
+    // shuffle so the target isn't always in the same slot
+    for (let i = set.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [set[i], set[j]] = [set[j], set[i]];
+    }
+    return set;
+  }
+
+  const MAX_REELS = 15;  // longest possible name -> the machine always shows this many
+  let slots = [];        // the 15 persistent reels; only the middle ones fill in
+
+  // Build the fixed row of reels ONCE. They never change count or position.
+  function buildMachine() {
+    reelsEl.innerHTML = "";
+    slots = [];
+    for (let i = 0; i < MAX_REELS; i++) {
+      const reel = document.createElement("div");
+      reel.className = "reel";
+      const strip = document.createElement("div");
+      strip.className = "strip";
+      reel.appendChild(strip);
+      reelsEl.appendChild(reel);
+      slots.push({ strip });
+    }
+  }
+
+  // Fill a strip with the repeated letter set so it is tall enough to scroll.
+  function fillStrip(strip, letters) {
+    strip.innerHTML = "";
+    for (let r = 0; r < REPEAT; r++) {
+      letters.forEach((c) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = c;
+        strip.appendChild(cell);
+      });
+    }
+  }
+
+  // A reel that isn't part of the current word: show nothing, no movement.
+  function setBlank(slot) {
+    slot.strip.style.transition = "none";
+    slot.strip.style.transform = "translateY(0)";
+    fillStrip(slot.strip, [""]);
+  }
+
+  // Spin one reel so it lands on `ch`.
+  function spinSlot(slot, ch, duration) {
+    const letters = makeReelLetters(ch);
+    const targetIdx = letters.indexOf(ch);
+    fillStrip(slot.strip, letters);
+
+    return new Promise((resolve) => {
+      const targetCell = (REPEAT - 2) * letters.length + targetIdx;
+      const offset = targetCell * CELL_H;
+
+      slot.strip.style.transition = "none";
+      slot.strip.style.transform = "translateY(0)";
+      void slot.strip.offsetHeight; // force reflow before animating
+
+      slot.strip.style.transition =
+        `transform ${duration}ms cubic-bezier(.15,.85,.25,1)`;
+      slot.strip.style.transform = `translateY(-${offset}px)`;
+
+      const done = () => {
+        slot.strip.removeEventListener("transitionend", done);
+        resolve(ch);
+      };
+      slot.strip.addEventListener("transitionend", done);
+    });
+  }
+
+  // Place a word instantly (no animation) — used for the idle name on load.
+  function placeStatic(word) {
+    const start = Math.floor((MAX_REELS - word.length) / 2);
+    slots.forEach((slot, i) => {
+      const idx = i - start;
+      if (idx >= 0 && idx < word.length) {
+        const ch = word[idx];
+        const letters = makeReelLetters(ch);
+        const targetIdx = letters.indexOf(ch);
+        fillStrip(slot.strip, letters);
+        slot.strip.style.transition = "none";
+        const cell = (REPEAT - 2) * letters.length + targetIdx;
+        slot.strip.style.transform = `translateY(-${cell * CELL_H}px)`;
+      } else {
+        setBlank(slot);
+      }
+    });
+    wordEl.textContent = word;
+  }
+
+  // ----- history table -----
+  let count = 0;
+  function addHistory(word, type) {
+    const placeholder = historyBody.querySelector(".empty");
+    if (placeholder) placeholder.remove();
+
+    count++;
+    const letters = word.replace("-", "").length; // count letters, not the hyphen
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td>${count}</td><td>${word}</td><td>${type}</td><td>${letters}</td>`;
+    historyBody.prepend(tr); // newest on top
+  }
+
+  let spinning = false;
+  async function spin(min, max, allowHyphen, type) {
+    if (spinning) return;
+    spinning = true;
+    buttons.forEach((b) => (b.disabled = true));
+    wordEl.innerHTML = "&nbsp;";
+
+    const word = generateName(min, max, allowHyphen);
+    // center the word among the 15 reels; the rest stay blank
+    const start = Math.floor((MAX_REELS - word.length) / 2);
+
+    const spins = [];
+    let active = 0;
+    slots.forEach((slot, i) => {
+      const idx = i - start;
+      if (idx >= 0 && idx < word.length) {
+        spins.push(spinSlot(slot, word[idx], 1400 + active * 180));
+        active++;
+      } else {
+        setBlank(slot);
+      }
+    });
+
+    await Promise.all(spins);
+
+    wordEl.textContent = word;
+    addHistory(word, type);
+
+    buttons.forEach((b) => (b.disabled = false));
+    spinning = false;
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () =>
+      spin(+btn.dataset.min, +btn.dataset.max,
+           btn.textContent === "Long", btn.textContent)
+    );
+  });
+
+  // build the fixed machine and show an idle name (not recorded in the table)
+  buildMachine();
+  placeStatic(generateName(6, 9, false));
+</script>
+</body>
+</html>

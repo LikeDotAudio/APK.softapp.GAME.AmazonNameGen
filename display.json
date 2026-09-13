@@ -1,0 +1,13 @@
+{
+  "id": "AmazonNameGen",
+  "name": "Name Generator",
+  "icon": "🎰",
+  "group": "Games",
+  "subGroup": "Chance",
+  "kind": "web",
+  "class": "artifact",
+  "app": "APK:Softapps/AmazonNameGen/index.html",
+  "description": "A slot machine for pronounceable brand nonsense, built from a table of 47 onsets, 12 vowel cores and 22 codas. Three length bands; long names may take a hyphen. Filed under Chance because that is what it is — one self-contained file, no build, no dependencies and nothing on the bus.",
+  "topic": "APK.audio/Gui/Display/AmazonNameGen",
+  "autostart": false
+}
