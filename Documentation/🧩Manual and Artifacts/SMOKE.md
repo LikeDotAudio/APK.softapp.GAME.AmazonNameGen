@@ -13,4 +13,4 @@ Is `GAME.AmazonNameGen` deployed? Written by `.apk.scripts/smoke.py` from the mo
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THIN/Softapps/GAMES/GAME.AmazonNameGen`
 
-<!-- smoke:sig 0bc7e8a4b767 since 2026-10-30 12:51 EDT -->
+<!-- smoke:sig 76df578b6363 since 2026-10-30 12:51 EDT -->
