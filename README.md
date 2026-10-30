@@ -38,7 +38,8 @@
 - **Build**: none.
 - **Tests**: none in the repo. A quick check that the inline script parses:
   `node -e 'const s=require("fs").readFileSync("index.html","utf8");new Function(s.match(/<script>([\s\S]*?)<\/script>/)[1])'`
-- **Deploying an edit**: softapps are baked into two images. After a change, run `up-stack.sh WEB.Frontend-Assets` and `up-stack.sh DATABASE.server.SQL`.
+- **Deploying an edit**: softapps are baked into the web-static image only. After a change, run `up-stack.sh WEB.Frontend-Assets` — see [Delivery](Documentation/🌍Publishing/DELIVERY.md).
+- **Wiki**: [Documentation/README.md](Documentation/README.md) — [principles](Documentation/🏛Philosophy/PRINCIPLES.md), [architecture](Documentation/🧩Manual%20and%20Artifacts/ARCHITECTURE.md), [delivery](Documentation/🌍Publishing/DELIVERY.md).
 
 ---
 
