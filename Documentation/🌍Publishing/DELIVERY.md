@@ -4,7 +4,7 @@ How `GAME.AmazonNameGen` is built, checked and shipped, and where it lands.
 
 ## Build and check
 
-There is no build: `index.html` and `display.json` are served as they sit in the repo. There is no CI workflow and no test suite in this repo. The check used on 2026-10-30 was a scripted headless-Chrome run (Chrome DevTools Protocol) of the page, asserting on the DOM and on page errors:
+There is no build: `index.html` and `display.json` are served as they sit in the repo. There is no CI workflow; the unit test is `node --test` in this folder (`test/name.test.js`). The check used on 2026-10-30 was a scripted headless-Chrome run (Chrome DevTools Protocol) of the page, asserting on the DOM and on page errors:
 
 * the page loads with no page errors and the three length buttons spin. A parse check needs no browser:
   `node -e 'const s=require("fs").readFileSync("index.html","utf8");new Function(s.match(/<script>([\s\S]*?)<\/script>/)[1])'`
@@ -19,5 +19,12 @@ There is no public live URL: no workflow publishes this repo to a site.
 
 ## Not automated
 
-* No tests and no CI: the headless-Chrome check above is run by hand.
+* No CI: `node --test` and the headless-Chrome check above are run by hand.
 * Pushing, bumping the parent pointers and rebuilding the web-static image are manual steps.
+
+## Delivered from the 2026-10-30 audit
+
+GAME.AmazonNameGen is a softapp tile in the APK:OS Launch Pad (Games → Chance), served from the web-static image.
+
+- **Node test of the generator** — `test/name.test.js` (`node --test`, 5 cases) extracts the inline script from `index.html`, runs it in a `vm` with a stub DOM, and checks `generateName()` over 3000 draws per band: 3–5 / 6–9 / 10–15 characters, `[A-Z-]` only, hyphen only on Long, never at index 0–1 or last, one at most, ≤14 letters with it; plus the three buttons' `data-min`/`data-max`. The page stays one file. 5/5 pass.
+- **Manifest `topic`** — Kept by design and documented: `APK.audio/Gui/Display/AmazonNameGen` is the shell's window address (OsApi `server.py` defaults it, the desktop card shows it), not a bus promise. README "Manifest topic" and ARCHITECTURE.md say so.

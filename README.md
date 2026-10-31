@@ -11,7 +11,7 @@
 | **Group** | Softapps → `GAMES` (submodule of `APK.softapp.GAMES`) |
 | **Launcher** | `Games` → `Chance` → *Name Generator* (`display.json`) |
 | **Manifest id** | `AmazonNameGen`, `kind: "web"`, `class: "artifact"`, `autostart: false` |
-| **Manifest topic** | `APK.audio/Gui/Display/AmazonNameGen` (declared in `display.json`; the page itself never connects to a broker) |
+| **Manifest topic** | `APK.audio/Gui/Display/AmazonNameGen` — the shell's address for this WINDOW (OsApi defaults it when absent; the desktop card shows it). The page itself never connects to a broker |
 | **Remote** | https://github.com/LikeDotAudio/APK.softapp.GAME.AmazonNameGen |
 
 ## 📂 Files
@@ -20,6 +20,7 @@
 | :-- | :-- |
 | `index.html` | The whole app: CSS, markup and script inline (about 470 lines) |
 | `display.json` | Launcher manifest. `app` = `APK:Softapps/GAMES/GAME.AmazonNameGen/index.html` |
+| `test/name.test.js` | `node --test`: runs the inline script against a stub DOM and checks `generateName()` for every band |
 | `README.md` | This file |
 
 ## ⚙️ What it does
@@ -36,8 +37,10 @@
 - **Run on its own**: open `index.html` in a browser. Nothing needs installing or serving.
 - **In the OS**: Launch Pad → *Games* → *Chance* → *Name Generator*. The OS frames the `app` path in an iframe (`OS/Apps/Web/mount-web-app/mount-web-app.js`).
 - **Build**: none.
-- **Tests**: none in the repo. A quick check that the inline script parses:
-  `node -e 'const s=require("fs").readFileSync("index.html","utf8");new Function(s.match(/<script>([\s\S]*?)<\/script>/)[1])'`
+- **Tests**: `node --test` in this folder (Node 18+, no dependencies). `test/name.test.js` takes the
+  inline script out of `index.html`, runs it in a `vm` against a stub DOM, and checks 3000 names per
+  band: length limits, capitals only, a hyphen only on *Long*, never in the first two or the last
+  character, and at most 14 letters beside it. It also checks the buttons still carry those bands.
 - **Deploying an edit**: softapps are baked into the web-static image only. After a change, run `up-stack.sh WEB.Frontend-Assets` — see [Delivery](Documentation/🌍Publishing/DELIVERY.md).
 - **Wiki**: [Documentation/README.md](Documentation/README.md) — [principles](Documentation/🏛Philosophy/PRINCIPLES.md), [architecture](Documentation/🧩Manual%20and%20Artifacts/ARCHITECTURE.md), [delivery](Documentation/🌍Publishing/DELIVERY.md).
 
