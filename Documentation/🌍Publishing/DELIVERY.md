@@ -28,3 +28,6 @@ GAME.AmazonNameGen is a softapp tile in the APK:OS Launch Pad (Games → Chance)
 
 - **Node test of the generator** — `test/name.test.js` (`node --test`, 5 cases) extracts the inline script from `index.html`, runs it in a `vm` with a stub DOM, and checks `generateName()` over 3000 draws per band: 3–5 / 6–9 / 10–15 characters, `[A-Z-]` only, hyphen only on Long, never at index 0–1 or last, one at most, ≤14 letters with it; plus the three buttons' `data-min`/`data-max`. The page stays one file. 5/5 pass.
 - **Manifest `topic`** — Kept by design and documented: `APK.audio/Gui/Display/AmazonNameGen` is the shell's window address (OsApi `server.py` defaults it, the desktop card shows it), not a bus promise. README "Manifest topic" and ARCHITECTURE.md say so.
+
+## Releases
+- **Released `2.0.0`, tag `v2.0.0`** (2026-11-01, ROAD-3452, the owner's V2) — no SDK pin; every manifest says 2.0.0; GitHub release `v2.0.0`.
