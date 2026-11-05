@@ -241,6 +241,10 @@
 
 <!-- THE ONE TABLE (FrontEnd/shared/apk-table.*, vendored; check.sh webshared) -->
 <script src="vendor/apk-table/apk-table.js"></script>
+<!-- THE ONE SOFTAPP CLIENT (FrontEnd/shared/apk-softapp.js, vendored): the ? help
+     panel and the what-happened / why / do-this card for anything that goes wrong. -->
+<script src="vendor/apk-contracts/apk-contracts.global.js"></script>
+<script src="vendor/apk-softapp/apk-softapp.js"></script>
 <script>
   // -------------------------------------------------------------------------
   //  Amazon "pseudo-brand" name generator
@@ -388,11 +392,17 @@
         `transform ${duration}ms cubic-bezier(.15,.85,.25,1)`;
       slot.strip.style.transform = `translateY(-${offset}px)`;
 
+      // A hidden frame or reduced motion may never fire transitionend; the
+      // timer settles the reel anyway so the buttons never stay disabled.
+      let settled = false;
       const done = () => {
+        if (settled) return;
+        settled = true;
         slot.strip.removeEventListener("transitionend", done);
         resolve(ch);
       };
       slot.strip.addEventListener("transitionend", done);
+      setTimeout(done, duration + 500);
     });
   }
 
@@ -462,6 +472,26 @@
       spin(+btn.dataset.min, +btn.dataset.max,
            btn.textContent === "Long", btn.textContent)
     );
+  });
+
+  // What the page takes in, puts out and lets you do: the ? button (F1).
+  if (window.APKSoftapp && window.APKSoftapp.describe) window.APKSoftapp.describe({
+    name: "Amazon Store Name Generator",
+    does: "A slot machine that spins pronounceable ALL-CAPS brand names from tables of onsets, vowel cores and codas.",
+    inputs: [
+      { name: "Name length", from: "the Short (3-5), Medium (6-9) or Long (10-15, may carry a hyphen) button" },
+      { name: "Letter tables", from: "built into the page (onsets, vowels, codas); nothing is loaded" },
+    ],
+    outputs: [
+      { name: "The name", to: "the reels and the line under them (read out to screen readers)" },
+      { name: "History", to: "the Generated Brand Names table, newest first; this session only, nothing is saved" },
+    ],
+    controls: [
+      { name: "Short / Medium / Long", how: "click (or Tab + Enter/Space) to spin a name of that length; buttons are off while the reels spin" },
+      { name: "History table", how: "read-only; select a name to copy it" },
+      { name: "F1 / ?", how: "this help; Esc closes it" },
+    ],
+    problems: ["sdk_missing", "script_error"],
   });
 
   // build the fixed machine and show an idle name (not recorded in the table)
