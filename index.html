@@ -208,6 +208,7 @@
     font-style: italic;
   }
 </style>
+<link rel="stylesheet" href="vendor/apk-table/apk-table.css">
 </head>
 <body>
   <h1>🛒 AMAZON Store Name Generator 🛒</h1>
@@ -233,19 +234,13 @@
     <div class="history">
       <h2>🏷 Generated Brand Names</h2>
       <div class="table-wrap">
-        <table>
-          <caption class="sr-only">Every name generated this session, newest first</caption>
-          <thead>
-            <tr><th>#</th><th>Name</th><th>Type</th><th>Letters</th></tr>
-          </thead>
-          <tbody id="historyBody">
-            <tr class="empty"><td colspan="4">No names yet — pull the lever!</td></tr>
-          </tbody>
-        </table>
+        <div id="historyTable" class="apk-table-host" aria-label="Every name generated this session, newest first"></div>
       </div>
     </div>
   </div>
 
+<!-- THE ONE TABLE (FrontEnd/shared/apk-table.*, vendored; check.sh webshared) -->
+<script src="vendor/apk-table/apk-table.js"></script>
 <script>
   // -------------------------------------------------------------------------
   //  Amazon "pseudo-brand" name generator
@@ -272,7 +267,22 @@
 
   const reelsEl     = document.getElementById("reels");
   const wordEl      = document.getElementById("word");
-  const historyBody = document.getElementById("historyBody");
+  // THE ONE TABLE (ROAD-3494): the history is APKTable 'amazon-name-history'
+  // (vendor/apk-table, held to /FrontEnd/shared by check.sh webshared).
+  const nameHistory = [];
+  const historyTable = window.APKTable.create(document.getElementById("historyTable"), {
+    id: "amazon-name-history",
+    editable: false,
+    toolbar: false,
+    empty: "No names yet — pull the lever!",
+    columns: [
+      { key: "n", label: "#", type: "number" },
+      { key: "word", label: "Name" },
+      { key: "type", label: "Type" },
+      { key: "letters", label: "Letters", type: "number" },
+    ],
+    rows: nameHistory,
+  });
   const buttons     = document.querySelectorAll(".buttons button");
 
   const CELL_H = 66;   // must match .cell height in CSS
@@ -409,15 +419,10 @@
   // ----- history table -----
   let count = 0;
   function addHistory(word, type) {
-    const placeholder = historyBody.querySelector(".empty");
-    if (placeholder) placeholder.remove();
-
     count++;
     const letters = word.replace("-", "").length; // count letters, not the hyphen
-    const tr = document.createElement("tr");
-    tr.innerHTML =
-      `<td>${count}</td><td>${word}</td><td>${type}</td><td>${letters}</td>`;
-    historyBody.prepend(tr); // newest on top
+    nameHistory.unshift({ n: count, word, type, letters }); // newest on top
+    historyTable.setRows(nameHistory);
   }
 
   let spinning = false;
