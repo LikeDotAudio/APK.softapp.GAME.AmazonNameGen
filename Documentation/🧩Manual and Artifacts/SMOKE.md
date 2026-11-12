@@ -4,13 +4,13 @@ Is `GAME.AmazonNameGen` deployed? Written by `.apk.scripts/smoke.py` from the mo
 
 ← [Wiki home](../README.md)
 
-**❌ FAIL** — 1/2 checks, since 2026-11-12 00:16 EST
+**✅ PASS** — 2/2 checks, since 2026-11-12 00:40 EST
 
 | Check | Target | Result | Detail |
 |---|---|---|---|
-| pushed | [APK.softapp.GAME.AmazonNameGen](https://github.com/LikeDotAudio/APK.softapp.GAME.AmazonNameGen.git) | ❌ | 1 commit(s) not pushed |
+| pushed | [APK.softapp.GAME.AmazonNameGen](https://github.com/LikeDotAudio/APK.softapp.GAME.AmazonNameGen.git) | ✅ | HEAD is on origin |
 | web | [index.html](https://apk.audio/APK%3ASoftapps/GAMES/GAME.AmazonNameGen/index.html) | ✅ | HTTP 200 |
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THIN/Softapps/GAMES/GAME.AmazonNameGen`
 
-<!-- smoke:sig cc09cc177436 since 2026-11-12 00:16 EST -->
+<!-- smoke:sig 76df578b6363 since 2026-11-12 00:40 EST -->
